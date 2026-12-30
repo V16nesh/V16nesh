@@ -29,10 +29,15 @@ I'm a mechatronics engineer who enjoys building things that move and think on th
   <source media="(prefers-color-scheme: dark)" srcset="assets/card-ayantra-dark.svg">
   <img src="assets/card-ayantra-light.svg" width="804" alt="Ayantra, in development: a six-wheeled robot that maps a room and plans its own way through it. It reaches its goals in simulation, and I am now bringing that to the real robot. ROS 2, Nav2, SLAM Toolbox, Gazebo, Raspberry Pi, ESP32, lidar, Docker.">
 </picture>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/card-chittu-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="assets/card-chittu-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/card-chittu-dark.svg">
+  <img src="assets/card-chittu-light.svg" width="804" alt="Chittu, in development: a micro quadcopter designed from scratch, from the circuit board to the 3D-printed frame. The design is complete; building it and the first flight come next. KiCad, ESP32-S3, MPU6050, topology optimisation, Python.">
+</picture>
 <a href="https://github.com/V16nesh/multi_robot_system"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-slam-dark.svg"><img src="assets/card-slam-light.svg" width="400" alt="Multi-robot SLAM: two simulated robots explore one building and their maps are merged. ROS 2, SLAM Toolbox, Gazebo, Python."></picture></a>
 <a href="https://github.com/V16nesh/ros2-humble-nvidia-docker-template"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-docker-dark.svg"><img src="assets/card-docker-light.svg" width="400" alt="ROS 2 Docker template: ROS 2 Humble with NVIDIA GPU support, Gazebo, RViz2 and TurtleBot3."></picture></a>
-<a href="https://github.com/V16nesh/DayMark"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-daymark-dark.png"><img src="assets/card-daymark-light.png" width="400" alt="Daymark: a calm desktop calendar for Linux, Windows and macOS. TypeScript, Electron."></picture></a>
-<a href="https://github.com/V16nesh/Zeus"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-zeus-dark.svg"><img src="assets/card-zeus-light.svg" width="400" alt="Zeus: a small robot that solves line mazes. C++, Arduino."></picture></a>
+<a href="https://github.com/V16nesh/DayMark"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/card-daymark-dark-phone.png"><source media="(max-width: 600px)" srcset="assets/card-daymark-light-phone.png"><source media="(prefers-color-scheme: dark)" srcset="assets/card-daymark-dark.png"><img src="assets/card-daymark-light.png" width="804" alt="Daymark: a calm desktop calendar for Linux, Windows and macOS. It connects to Google Calendar, and your data stays on your computer. Open source. TypeScript, Electron."></picture></a>
 </p>
 
 Also here: **[Coeus](https://github.com/V16nesh/Coeus)**, motor control for an IGVC ground-robot prototype with PID, wheel encoders and a bridge to ROS.

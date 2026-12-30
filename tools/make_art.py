@@ -187,17 +187,6 @@ def terminal(t):
         o += [text('$', 82, 120 + 46 * i, 25, 'mono', '#5fe0b7'), text(l, 112, 120 + 46 * i, 25, 'mono', '#eef7f3', limit=610)]
     return ''.join(o) + f'<rect class="cur" x="562" y="239" width="13" height="25" fill="#5fe0b7"/>'
 
-def maze(t):
-    q = 56; P = lambda c, r: (64 + c * q, 41 + r * q)
-    line = lambda l: 'M' + 'L'.join(f'{x} {y}' for x, y in (P(*p) for p in l))
-    other = [[(0, 0), (3, 0), (3, 1)], [(1, 0), (1, 2)], [(0, 2), (0, 3), (2, 3), (2, 4)], [(2, 1), (5, 1), (5, 0), (7, 0)], [(4, 1), (4, 3)], [(4, 2), (6, 2), (6, 1)], [(5, 4), (8, 4)], [(8, 0), (8, 1)], [(7, 2), (8, 2), (8, 3)], [(9, 1), (11, 1)], [(10, 1), (10, 0), (12, 0)], [(9, 4), (9, 3), (11, 3)], [(11, 2), (12, 2), (12, 1)], [(0, 4), (1, 4), (1, 3)]]
-    ok = [(0, 2), (2, 2), (2, 1), (3, 1), (3, 4), (5, 4), (5, 3), (7, 3), (7, 1), (9, 1), (9, 2), (11, 2), (11, 4), (12, 4)]
-    n = sum(math.dist(a, b) for a, b in zip(ok, ok[1:])) * q
-    x, y = P(*ok[0]); ex, ey = P(*ok[-1]); d = line(ok)
-    css = f'@keyframes go{{0%,4%{{stroke-dashoffset:{n:.0f}}}62%,96%{{stroke-dashoffset:0}}100%{{stroke-dashoffset:{n:.0f}}}}}.go{{stroke-dasharray:{n:.0f};animation:go 12s linear infinite}}@keyframes bot{{0%,4%{{offset-distance:0%}}62%,96%{{offset-distance:100%}}100%{{offset-distance:0%}}}}.bot{{offset-path:path("{d}");offset-rotate:0deg;offset-distance:100%;animation:bot 12s linear infinite}}'
-    pic = f'<path d="{"".join(map(line, other))}{d}" fill="none" stroke="{t["line"]}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="go" d="{d}" fill="none" stroke="{t["a"]}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="{x}" cy="{y}" r="13" fill="{t["bg"]}" stroke="{t["a"]}" stroke-width="6"/><circle cx="{ex}" cy="{ey}" r="19" fill="none" stroke="{t["b"]}" stroke-width="6"/><g class="bot"><circle r="15" fill="{t["b"]}"/><circle r="5" fill="{t["bg"]}"/></g>'
-    return pic, css
-
 # ---------------------------------------------------------------- Ayantra: one robot drives through a room to its goal
 RW, RH = 900, 600
 ROOM = [(0, 0, RW, 26), (0, RH - 26, RW, 26), (0, 0, 26, RH), (RW - 26, 0, 26, RH)]
@@ -224,7 +213,7 @@ def hits(x, y):
             d += max(g, 1)
     return out
 
-def room(t):
+def room(t, phone):
     css, T, at = [], 18, lambda k: 4 + 66 * k / N
     box = lambda l, x='': ''.join(f'<rect x="{a}" y="{b}" width="{w}" height="{h}"{x}/>' for a, b, w, h in l)
     o = [f'<rect width="{RW}" height="{RH}" fill="{t["free"]}"/>', f'<path d="' + ''.join(f'M{x} 0V{RH}' for x in range(50, RW, 50)) + ''.join(f'M0 {y}H{RW}' for y in range(50, RH, 50)) + f'" stroke="{t["bg"]}" stroke-width="2"/>']
@@ -256,17 +245,65 @@ def room(t):
     css.append('@media (prefers-reduced-motion:reduce){*{animation:none!important}}')
     return ''.join(o), ''.join(css)
 
-def ayantra(t, n):
-    pic, css = room(t); label = 'Ayantra: a six-wheeled robot that maps a room and plans its own way to a goal'
-    def words(x, y, lim): 
-        chip = f'<rect x="{x}" y="{y}" width="196" height="42" rx="21" fill="{t["fa"]}"/>' + text('In development', x + 98, y + 29, 23, 600, t['ink'], anchor='middle')
-        o = [chip, text('Ayantra', x - 3, y + 122, 78, 660, t['ink'], -1.8)]
-        o += [text(l, x, y + 180 + 38 * i + (18 if i > 1 else 0), 28, 440, t['soft'], limit=lim) for i, l in enumerate(('A six-wheeled robot that maps a room', 'and plans its own way through it.', 'It reaches its goals in simulation. I am', 'now bringing that to the real robot.'))]
-        return o + [text(l, x, y + 372 + 36 * i, 25, 560, t['a'], limit=lim) for i, l in enumerate(('ROS 2  ·  Nav2  ·  SLAM Toolbox  ·  Gazebo', 'Raspberry Pi  ·  ESP32  ·  lidar  ·  Docker'))]
+# ---------------------------------------------------------------- Chittu: a small drone puts itself together (sizes in millimetres)
+def drone(t, phone):
+    S, light = 4.4, t is THEMES['light']
+    cx, cy = (450, 300) if phone else (330, 300)
+    board, dark, frame = '#0b5a45' if light else '#12705a', '#10211b' if light else '#070d0b', t['wall']
+    css = ['@keyframes draw{0%,2%{stroke-dashoffset:100}16%,100%{stroke-dashoffset:0}}.draw{stroke-dasharray:100;animation:draw 14s linear -5s infinite}',
+           '@keyframes pop{0%,8%{opacity:0}13%,100%{opacity:1}}.pop{animation:pop 14s linear -5s infinite}',
+           '@keyframes pcb{0%,17%{opacity:0;transform:translateY(-14px) scale(1.12)}23%,100%{opacity:1;transform:none}}.pcb{animation:pcb 14s ease-out -5s infinite}',
+           '@keyframes prop{0%,25%{opacity:0;transform:scale(.4)}30%,100%{opacity:1;transform:none}}.prop{animation:prop 14s ease-out -5s infinite}',
+           '@keyframes cw{to{transform:rotate(360deg)}}.cw{animation:cw .9s linear infinite}.ccw{animation:cw .9s linear infinite reverse}',
+           '@keyframes fly{0%,33%{transform:none}40%{transform:translate(0,-9px) scale(1.04)}50%{transform:translate(5px,-5px) scale(1.04) rotate(1.5deg)}62%{transform:translate(-5px,-10px) scale(1.04) rotate(-1.5deg)}74%{transform:translate(4px,-6px) scale(1.04) rotate(1deg)}86%{transform:translate(0,-9px) scale(1.04)}93%,100%{transform:none}}.fly{animation:fly 14s ease-in-out -5s infinite}',
+           '@keyframes whole{0%{opacity:0}2%,96%{opacity:1}100%{opacity:0}}.whole{animation:whole 14s linear -5s infinite}',
+           '@keyframes led{0%,55%{opacity:1}56%,100%{opacity:.35}}.led{animation:led 1s linear infinite}']
+    o = [f'<rect width="{RW}" height="{RH}" fill="{t["bg"]}"/>', f'<path d="' + ''.join(f'M{x} 0V{RH}' for x in range(30, RW, 44)) + ''.join(f'M0 {y}H{RW}' for y in range(36, RH, 44)) + f'" stroke="{t["free"]}" stroke-width="2"/>']
+    quarter = 'M28 -28Q20 -33 12.5 -28 M12.5 -28H0 M31 -27.5L27 -12.5 M12.5 -27Q12 -20 15 -12.5 M27 -12.5H15V-8.5H27 M27 -12.5V0 M15 -8.5L0 0'.split(' M')
+    struts = ''.join(f'<path class="draw" pathLength="100" d="{"" if q[0] == "M" else "M"}{q}"/>' for q in quarter)
+    four = [(x, y) for x in (1, -1) for y in (1, -1)]
+    o.append(f'<g class="whole"><g transform="translate({cx} {cy})"><g class="fly"><g transform="scale({S})">')
+    o.append(f'<g fill="none" stroke="{frame}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ''.join(f'<g transform="scale({x} {y})">{struts}</g>' for x, y in four) + '</g>')
+    o.append('<g class="pop">' + ''.join(f'<circle cx="{32 * x}" cy="{32 * y}" r="5" fill="{frame}"/><circle cx="{12.5 * x}" cy="{27.5 * y}" r="2.6" fill="{frame}"/>' for x, y in four) + '</g>')
+    r = lambda x, y, w, h, f, q=.4: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{q}" fill="{f}"/>'
+    gold, pale = '#f3cf7a', '#e9f3ee'
+    b = [r(-15, -30, 30, 60, board, 1.2), f'<path d="M-9 -24V-21H-3M9 -24V-21H3M-12 8V-4M-9 24V21H-3M9 24V21H3M12.4 -3V-22" fill="none" stroke="{THEMES["dark"]["a"]}" stroke-opacity=".45" stroke-width=".7"/>']
+    b += [f'<circle cx="{12.5 * x}" cy="{27.5 * y}" r="1.2" fill="{t["bg"]}"/>' + r(8.2 * x - .9, 27.8 * y - .9, 1.8, 1.8, gold) + r(4 * x - .9, 27.8 * y - .9, 1.8, 1.8, gold, .9) + r(5.6 * x - 2.4, 24 * y - 1.2, 4.8, 2.4, dark) + r(3.4 * x - .8, 20.4 * y - 1.2, 1.6, 2.4, dark) for x, y in four]
+    b += [f'<rect class="led" x="{12 * x - 1}" y="{22.6 * y - .7}" width="2" height="1.4" rx=".4" fill="{"#ff5f4a" if y > 0 else "#7dffb8"}"/>' for x, y in four]
+    b += [r(-10.5, -17, 21, 15.6, '#0a2f26', .8)] + [r(-9.2 + 2.55 * k, -3.6, 1.2, 1.2, gold) for k in range(8)] + [r(-2.2, -12, 4.4, 4.4, '#050b09'), r(-7, -13, 1.6, 2.4, '#d9a46b'), r(5.4, -13, 1.6, 2.4, '#d9a46b')]
+    b += [r(-6, .6, 21, 17.6, dark, .8), r(-3.6, 2.4, 13.4, 13.6, pale, .8), r(9.6, 5, 7.4, 8.8, '#c3d2cb', .8), r(-12.4, 2.4, 4.4, 7, gold)]
+    b.append(f'<path d="M0 -21.6V-27M-1.9 -25.2L0 -27.2L1.9 -25.2" fill="none" stroke="{pale}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>')
+    o.append('<g class="pcb">' + ''.join(b) + '</g>')
+    blade = 'M0 0C4 -5.4 17 -5 26.6 -1.6C27.6 -.6 27.4 .6 26.2 .8C16 1.6 6 2.4 0 0z'
+    for x, y in four:
+        o.append(f'<g transform="translate({32 * x} {32 * y})"><g class="prop"><circle r="27.5" fill="{t["b"]}" fill-opacity=".12" stroke="{t["b"]}" stroke-opacity=".4" stroke-width=".5"/><g class="{"cw" if x * y > 0 else "ccw"}"><g transform="scale(1 {1 if x * y > 0 else -1})" fill="{t["b"]}" fill-opacity=".88"><path d="{blade}"/><path d="{blade}" transform="rotate(180)"/></g></g><circle r="2.6" fill="{dark}"/></g></g>')
+    o.append('</g></g></g>')
+    if not phone:
+        for (x, y), to, a, c, k in (((13.5, -2.2), 238, 'Own circuit board', '30 × 60 mm', 'pcb'), ((27, 2.2), 350, '3D-printed frame', 'as light as possible', 'pop')):
+            px, py = cx + x * S, cy + y * S
+            o.append(f'<g class="{k}"><path d="M{px:.1f} {py:.1f}H600L622 {to}H644" fill="none" stroke="{t["ink"]}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="{px:.1f}" cy="{py:.1f}" r="6" fill="{t["b"]}"/>{text(a, 656, to + 2, 24, 600, t["ink"], limit=226)}{text(c, 656, to + 32, 22, 440, t["soft"], limit=226)}</g>')
+    o.append('</g>')
+    css.append('@media (prefers-reduced-motion:reduce){*{animation:none!important}}')
+    return ''.join(o), ''.join(css)
+
+def window(t, phone):
+    """A screenshot of the app, as a window."""
+    return (f'<rect width="{RW}" height="{RH}" fill="{t["bg"]}"/><clipPath id="w"><rect x="42" y="70" width="816" height="459" rx="16"/></clipPath>'
+            f'<image x="42" y="70" width="816" height="459" clip-path="url(#w)" xlink:href="data:image/jpeg;base64,{jpg}"/><rect x="42" y="70" width="816" height="459" rx="16" fill="none" stroke="{t["line"]}" stroke-width="2"/>'), ''
+
+def wide(name, t, n, scene, title, lines, tags, label, left=False, chip='In development'):
+    """A large card. On a phone the picture sits above the text."""
+    def words(x, y, lim):
+        o = [f'<rect x="{x}" y="{y}" width="196" height="42" rx="21" fill="{t["fa"]}"/>', text(chip, x + 98, y + 29, 23, 600, t['ink'], anchor='middle'), text(title, x - 3, y + 122, 78, 660, t['ink'], -1.8)]
+        o += [text(l, x, y + 180 + 38 * i + (18 if i > 1 else 0), 28, 440, t['soft'], limit=lim) for i, l in enumerate(lines)]
+        return o + [text(l, x, y + 372 + 36 * i, 25, 560, t['a'], limit=lim) for i, l in enumerate(tags)]
     frame = lambda W, H: f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="23" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="2"/>'
     clip = lambda d: f'<clipPath id="c"><path d="{d}"/></clipPath>'
-    save(f'card-ayantra-{n}', 1608, 602, [frame(1608, 602), clip('M707 1H1584a23 23 0 0 1 23 23V578a23 23 0 0 1-23 23H707z'), f'<g clip-path="url(#c)"><g transform="translate(707 1)">{pic}</g></g>', *words(56, 84, 620)], label, css)
-    save(f'card-ayantra-{n}-phone', 800, 1012, [frame(800, 1012), clip('M24 1H776a23 23 0 0 1 23 23V533H1V24A23 23 0 0 1 24 1z'), f'<g clip-path="url(#c)"><g transform="translate(1 1) scale(.8867)">{pic}</g></g>', *words(36, 566, 728)], label, css)
+    pic, css = scene(t, False)
+    side = clip('M901 1H24A23 23 0 0 0 1 24V578a23 23 0 0 0 23 23H901z') if left else clip('M707 1H1584a23 23 0 0 1 23 23V578a23 23 0 0 1-23 23H707z')
+    save(f'card-{name}-{n}', 1608, 602, [frame(1608, 602), side, f'<g clip-path="url(#c)"><g transform="translate({1 if left else 707} 1)">{pic}</g></g>', *words(952 if left else 56, 84, 620)], label, css)
+    pic, css = scene(t, True)
+    save(f'card-{name}-{n}-phone', 800, 1012, [frame(800, 1012), clip('M24 1H776a23 23 0 0 1 23 23V533H1V24A23 23 0 0 1 24 1z'), f'<g clip-path="url(#c)"><g transform="translate(1 1) scale(.8867)">{pic}</g></g>', *words(36, 566, 728)], label, css)
 
 jpg = base64.b64encode(open(arg.daymark, 'rb').read()).decode()
 FIG = [('3', 'first-author papers', 'IEEE and Springer'), ('80', 'people led', 'as robotics team captain'), ('3', 'national competitions', 'with a place for the team')]
@@ -290,6 +327,6 @@ for n, t in THEMES.items():
     figures(f'numbers-{n}', t, 1280, 176, True); figures(f'numbers-{n}-phone', t, 720, 396, False)
     card(f'card-slam-{n}', t, maps(t), 'Multi-robot SLAM', ['Two simulated robots explore one building.', 'Their maps are merged into a single one.'], 'ROS 2  ·  SLAM Toolbox  ·  Gazebo  ·  Python', 'Multi-robot SLAM')
     card(f'card-docker-{n}', t, terminal(t), 'ROS 2 Docker template', ['ROS 2 Humble with NVIDIA GPU support,', 'Gazebo, RViz2 and TurtleBot3, ready to use.'], 'Docker  ·  ROS 2 Humble  ·  Python', 'ROS 2 Docker template', '@keyframes cur{50%{opacity:0}}.cur{animation:cur 1.1s steps(1) infinite}')
-    card(f'card-daymark-{n}', t, f'<image x="0" y="0" width="800" height="450" xlink:href="data:image/jpeg;base64,{jpg}"/>', 'Daymark', ['A calm desktop calendar for Linux, Windows', 'and macOS. Your data stays with you.'], 'TypeScript  ·  Electron  ·  open source', 'Daymark')
-    pic, css = maze(t); card(f'card-zeus-{n}', t, pic, 'Zeus', ['A small robot that follows lines and solves', 'the maze they form.'], 'C++  ·  Arduino  ·  PID control', 'Zeus', css)
-    ayantra(t, n)
+    wide('ayantra', t, n, room, 'Ayantra', ['A six-wheeled robot that maps a room', 'and plans its own way through it.', 'It reaches its goals in simulation. I am', 'now bringing that to the real robot.'], ['ROS 2  ·  Nav2  ·  SLAM Toolbox  ·  Gazebo', 'Raspberry Pi  ·  ESP32  ·  lidar  ·  Docker'], 'Ayantra: a six-wheeled robot that maps a room and plans its own way to a goal')
+    wide('chittu', t, n, drone, 'Chittu', ['A micro quadcopter designed from scratch,', 'from the circuit board to the frame.', 'The design is complete. Building it and', 'the first flight come next.'], ['KiCad  ·  PCB design  ·  ESP32-S3  ·  MPU6050', 'Topology optimisation  ·  3D printing  ·  Python'], 'Chittu: a micro quadcopter with its own circuit board and a 3D-printed frame', left=True)
+    wide('daymark', t, n, window, 'Daymark', ['A calm desktop calendar for Linux,', 'Windows and macOS.', 'It connects to Google Calendar, and your', 'data stays on your computer.'], ['TypeScript  ·  Electron  ·  GitHub Actions'], 'Daymark: a calm desktop calendar', chip='Open source')
