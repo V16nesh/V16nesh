@@ -23,6 +23,12 @@ I'm a mechatronics engineer who enjoys building things that move and think on th
 ## Projects
 
 <p align="center">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/card-ayantra-dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="assets/card-ayantra-light-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/card-ayantra-dark.svg">
+  <img src="assets/card-ayantra-light.svg" width="804" alt="Ayantra, in development: a six-wheeled robot that maps a room and plans its own way through it. It reaches its goals in simulation, and I am now bringing that to the real robot. ROS 2, Nav2, SLAM Toolbox, Gazebo, Raspberry Pi, ESP32, lidar, Docker.">
+</picture>
 <a href="https://github.com/V16nesh/multi_robot_system"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-slam-dark.svg"><img src="assets/card-slam-light.svg" width="400" alt="Multi-robot SLAM: two simulated robots explore one building and their maps are merged. ROS 2, SLAM Toolbox, Gazebo, Python."></picture></a>
 <a href="https://github.com/V16nesh/ros2-humble-nvidia-docker-template"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-docker-dark.svg"><img src="assets/card-docker-light.svg" width="400" alt="ROS 2 Docker template: ROS 2 Humble with NVIDIA GPU support, Gazebo, RViz2 and TurtleBot3."></picture></a>
 <a href="https://github.com/V16nesh/DayMark"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/card-daymark-dark.png"><img src="assets/card-daymark-light.png" width="400" alt="Daymark: a calm desktop calendar for Linux, Windows and macOS. TypeScript, Electron."></picture></a>

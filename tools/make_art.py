@@ -198,6 +198,76 @@ def maze(t):
     pic = f'<path d="{"".join(map(line, other))}{d}" fill="none" stroke="{t["line"]}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="go" d="{d}" fill="none" stroke="{t["a"]}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="{x}" cy="{y}" r="13" fill="{t["bg"]}" stroke="{t["a"]}" stroke-width="6"/><circle cx="{ex}" cy="{ey}" r="19" fill="none" stroke="{t["b"]}" stroke-width="6"/><g class="bot"><circle r="15" fill="{t["b"]}"/><circle r="5" fill="{t["bg"]}"/></g>'
     return pic, css
 
+# ---------------------------------------------------------------- Ayantra: one robot drives through a room to its goal
+RW, RH = 900, 600
+ROOM = [(0, 0, RW, 26), (0, RH - 26, RW, 26), (0, 0, 26, RH), (RW - 26, 0, 26, RH)]
+THINGS = [(26, 200, 200, 74), (330, 26, 74, 190), (300, 400, 190, 96), (560, 190, 120, 120), (700, 440, 174, 60)]
+STOPS = [(112, 112), (196, 106), (262, 142), (280, 215), (296, 305), (400, 312), (490, 250), (520, 130), (640, 105), (770, 150), (785, 290), (680, 384), (590, 430), (600, 510)]
+def spline(p, n=14):
+    q, out = [p[0]] + p + [p[-1]], []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        for i in range(n):
+            t = i / n
+            out.append(tuple(.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in (0, 1)))
+    return out + [p[-1]]
+gap = lambda x, y: min(math.hypot(max(a - x, 0, x - a - w), max(b - y, 0, y - b - h)) for a, b, w, h in ROOM + THINGS)
+N = 60
+DRIVE = even(spline(STOPS), N)
+assert min(gap(*p) for p in DRIVE) > 44, sorted((round(gap(*p)), p) for p in DRIVE)[:4]
+def hits(x, y):
+    out = []
+    for i in range(100):
+        w = math.tau * i / 100; d = 0
+        while d < 330:
+            g = gap(x + math.cos(w) * d, y + math.sin(w) * d)
+            if g < 1.5: out.append((x + math.cos(w) * d, y + math.sin(w) * d)); break
+            d += max(g, 1)
+    return out
+
+def room(t):
+    css, T, at = [], 18, lambda k: 4 + 66 * k / N
+    box = lambda l, x='': ''.join(f'<rect x="{a}" y="{b}" width="{w}" height="{h}"{x}/>' for a, b, w, h in l)
+    o = [f'<rect width="{RW}" height="{RH}" fill="{t["free"]}"/>', f'<path d="' + ''.join(f'M{x} 0V{RH}' for x in range(50, RW, 50)) + ''.join(f'M0 {y}H{RW}' for y in range(50, RH, 50)) + f'" stroke="{t["bg"]}" stroke-width="2"/>']
+    o += [f'<g fill="{t["b"]}" stroke="{t["b"]}" stroke-width="{w}" stroke-linejoin="round" opacity="{a}">{box(ROOM + THINGS)}</g>' for w, a in ((60, .13), (30, .2))]
+    o.append(f'<g fill="{t["wall"]}">{box(ROOM)}{box(THINGS, " rx=%s8%s" % (chr(34), chr(34)))}</g>')
+    line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in DRIVE); (gx, gy) = DRIVE[-1]
+    o.append(f'<polyline points="{line}" fill="none" stroke="{t["a"]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13"/>')
+    css.append(f'@keyframes trail{{0%,4%{{stroke-dashoffset:100}}70%,95%{{stroke-dashoffset:0;opacity:1}}98%,100%{{stroke-dashoffset:0;opacity:0}}}}.trail{{stroke-dasharray:100;animation:trail {T}s linear infinite}}')
+    o.append(f'<polyline class="trail" pathLength="100" points="{line}" fill="none" stroke="{t["a"]}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>')
+    css.append(f'@keyframes goal{{0%,69%{{transform:scale(.3);opacity:0}}70%{{transform:scale(.3);opacity:.9}}80%,100%{{transform:scale(1);opacity:0}}}}.goal{{opacity:0;animation:goal {T}s ease-out infinite}}')
+    o.append(f'<g transform="translate({gx} {gy})"><circle r="40" fill="none" stroke="{t["b"]}" stroke-width="5" stroke-dasharray="14 9"/><circle class="goal" r="150" fill="none" stroke="{t["a"]}" stroke-width="6"/></g>')
+    # what the lidar measures, two steps at a time
+    for k in range(0, N + 1, 2):
+        a, b = at(k), at(k + 2) if k < N else 95
+        css.append(f'@keyframes l{k}{{' + ('0%' if k == 0 else f'0%,{a - .01:.2f}%{{opacity:0}}{a:.2f}%') + f',{b - .01:.2f}%{{opacity:1}}{b:.2f}%,100%{{opacity:0}}}}.l{k}{{opacity:{1 if k == N else 0};animation:l{k} {T}s linear infinite}}')
+        o.append(f'<path class="l{k}" fill="{t["b"]}" d="' + ''.join(f'M{x - 4:.0f} {y - 4:.0f}h8v8h-8z' for x, y in hits(*DRIVE[k])) + '"/>')
+    turn, last = [], 0
+    for k in range(N + 1):
+        a, b = DRIVE[max(k - 1, 0)], DRIVE[min(k + 1, N)]; w = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        while w - last > 180: w -= 360
+        while w - last < -180: w += 360
+        turn.append(w); last = w
+    pose = lambda k: f'{{transform:translate({DRIVE[k][0]:.1f}px,{DRIVE[k][1]:.1f}px) rotate({turn[k]:.1f}deg)}}'
+    css.append('@keyframes drive{0%' + pose(0) + ''.join(f'{at(k):.1f}%{pose(k)}' for k in range(N + 1)) + f'100%{pose(N)}}}.drive{pose(N)[:-1]};animation:drive {T}s linear infinite}}')
+    css.append('@keyframes spin{to{transform:rotate(360deg)}}.spin{animation:spin 1.6s linear infinite}')
+    dark = '#10211b' if t is THEMES['light'] else '#070d0b'
+    wheels = ''.join(f'<rect x="{x - 11}" y="{y}" width="22" height="13" rx="4" fill="{dark}"/>' for x in (-27, 0, 27) for y in (-37, 24))
+    o.append(f'<g class="drive">{wheels}<rect x="-42" y="-26" width="84" height="52" rx="11" fill="{t["a"]}" stroke="{t["panel"]}" stroke-width="4"/><path d="M27 -13L35 0L27 13" fill="none" stroke="{t["panel"]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" r="16" fill="{dark}"/><g transform="translate(-6 0)"><path class="spin" d="M0 0L13 -4V4z" fill="{THEMES["dark"]["b"]}"/></g></g>')
+    css.append('@media (prefers-reduced-motion:reduce){*{animation:none!important}}')
+    return ''.join(o), ''.join(css)
+
+def ayantra(t, n):
+    pic, css = room(t); label = 'Ayantra: a six-wheeled robot that maps a room and plans its own way to a goal'
+    def words(x, y, lim): 
+        chip = f'<rect x="{x}" y="{y}" width="196" height="42" rx="21" fill="{t["fa"]}"/>' + text('In development', x + 98, y + 29, 23, 600, t['ink'], anchor='middle')
+        o = [chip, text('Ayantra', x - 3, y + 122, 78, 660, t['ink'], -1.8)]
+        o += [text(l, x, y + 180 + 38 * i + (18 if i > 1 else 0), 28, 440, t['soft'], limit=lim) for i, l in enumerate(('A six-wheeled robot that maps a room', 'and plans its own way through it.', 'It reaches its goals in simulation. I am', 'now bringing that to the real robot.'))]
+        return o + [text(l, x, y + 372 + 36 * i, 25, 560, t['a'], limit=lim) for i, l in enumerate(('ROS 2  ·  Nav2  ·  SLAM Toolbox  ·  Gazebo', 'Raspberry Pi  ·  ESP32  ·  lidar  ·  Docker'))]
+    frame = lambda W, H: f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="23" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="2"/>'
+    clip = lambda d: f'<clipPath id="c"><path d="{d}"/></clipPath>'
+    save(f'card-ayantra-{n}', 1608, 602, [frame(1608, 602), clip('M707 1H1584a23 23 0 0 1 23 23V578a23 23 0 0 1-23 23H707z'), f'<g clip-path="url(#c)"><g transform="translate(707 1)">{pic}</g></g>', *words(56, 84, 620)], label, css)
+    save(f'card-ayantra-{n}-phone', 800, 1012, [frame(800, 1012), clip('M24 1H776a23 23 0 0 1 23 23V533H1V24A23 23 0 0 1 24 1z'), f'<g clip-path="url(#c)"><g transform="translate(1 1) scale(.8867)">{pic}</g></g>', *words(36, 566, 728)], label, css)
+
 jpg = base64.b64encode(open(arg.daymark, 'rb').read()).decode()
 FIG = [('3', 'first-author papers', 'IEEE and Springer'), ('80', 'people led', 'as robotics team captain'), ('3', 'national competitions', 'with a place for the team')]
 def figures(name, t, W, H, row):
@@ -222,3 +292,4 @@ for n, t in THEMES.items():
     card(f'card-docker-{n}', t, terminal(t), 'ROS 2 Docker template', ['ROS 2 Humble with NVIDIA GPU support,', 'Gazebo, RViz2 and TurtleBot3, ready to use.'], 'Docker  ·  ROS 2 Humble  ·  Python', 'ROS 2 Docker template', '@keyframes cur{50%{opacity:0}}.cur{animation:cur 1.1s steps(1) infinite}')
     card(f'card-daymark-{n}', t, f'<image x="0" y="0" width="800" height="450" xlink:href="data:image/jpeg;base64,{jpg}"/>', 'Daymark', ['A calm desktop calendar for Linux, Windows', 'and macOS. Your data stays with you.'], 'TypeScript  ·  Electron  ·  open source', 'Daymark')
     pic, css = maze(t); card(f'card-zeus-{n}', t, pic, 'Zeus', ['A small robot that follows lines and solves', 'the maze they form.'], 'C++  ·  Arduino  ·  PID control', 'Zeus', css)
+    ayantra(t, n)
