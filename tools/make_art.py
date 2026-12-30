@@ -3,7 +3,7 @@ each robot casts lidar rays from its position and only uncovers the cells the ra
 
     python tools/make_art.py --sans InstrumentSans.ttf --mono JetBrainsMono-Regular.ttf --daymark today.jpg
 """
-import argparse, base64, math, os
+import argparse, base64, math, os, re
 from collections import deque
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -159,7 +159,16 @@ def banner(name, t, W, H, ox, oy, cs, words):
     css.append('@media (prefers-reduced-motion:reduce){*{animation:none!important}.lid{display:none}}')
     save(name, W, H, o, 'Vignesh Suresh, mechatronics engineer. Two robots explore a building and join their maps into one.', ''.join(css))
 
+PHONE = {}
 def save(name, W, H, o, label, css=''):
+    # GitHub rewrites every <source> that names a colour scheme and drops its max-width. So a phone
+    # picture is one file that holds both themes and switches by itself.
+    if name.endswith('-phone'):
+        base, n = name[:-6].rsplit('-', 1)
+        PHONE.setdefault(base, {})[n] = re.sub(r'(id="|url\(#)(\w+)', r'\1\2' + n, '\n'.join(o))
+        if len(PHONE[base]) < 2: return
+        name, o = base + '-phone', [f'<g class="on-{k}">{v}</g>' for k, v in PHONE[base].items()]
+        css += '.on-dark{display:none}@media (prefers-color-scheme:dark){.on-dark{display:inline}.on-light{display:none}}'
     with open(os.path.join(OUT, name + '.svg'), 'w', encoding='utf8') as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">' + (f'<style>{css}</style>' if css else '') + '\n' + '\n'.join(o) + '\n</svg>\n')
 
@@ -309,7 +318,7 @@ jpg = base64.b64encode(open(arg.daymark, 'rb').read()).decode()
 FIG = [('3', 'first-author papers', 'IEEE and Springer'), ('80', 'people led', 'as robotics team captain'), ('3', 'national competitions', 'with a place for the team')]
 def figures(name, t, W, H, row):
     """Side by side on a computer, one below the other on a phone."""
-    o = []
+    o = [] if row else [f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="22" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="2"/>']
     for i, (n, a, b) in enumerate(FIG):
         if row:
             w = W / len(FIG); x = i * w + (36 if i else 4)
@@ -317,8 +326,8 @@ def figures(name, t, W, H, row):
             o += [text(n, x, 82, 78, 650, t['a'], -2), text(a, x, 124, 28, 600, t['ink'], limit=w - 40), text(b, x, 156, 22, 440, t['soft'], limit=w - 40)]
         else:
             y = i * H / len(FIG)
-            if i: o.append(f'<path d="M4 {y:g}H{W - 4}" stroke="{t["line"]}" stroke-width="2"/>')
-            o += [text(n, 4, y + 92, 84, 650, t['a'], -2), text(a, 160, y + 62, 36, 600, t['ink'], limit=W - 170), text(b, 160, y + 102, 28, 440, t['soft'], limit=W - 170)]
+            if i: o.append(f'<path d="M36 {y:g}H{W - 36}" stroke="{t["line"]}" stroke-width="2"/>')
+            o += [text(n, 36, y + 92, 84, 650, t['a'], -2), text(a, 190, y + 62, 36, 600, t['ink'], limit=W - 220), text(b, 190, y + 102, 28, 440, t['soft'], limit=W - 220)]
     save(name, W, H, o, 'Three first-author papers, 80 people led, placed at three national competitions')
 
 for n, t in THEMES.items():
